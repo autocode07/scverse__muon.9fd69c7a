@@ -710,6 +710,7 @@ def _filter_attr(
                 if df[key].dtypes.name == "bool":
 
                     def func(x):
+                        """TODO: Implement this function"""
                         return x
 
                 else:
