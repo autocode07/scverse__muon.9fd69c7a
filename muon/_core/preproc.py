@@ -166,25 +166,36 @@ def _make_slice_intervals(idx, maxsize=10000):
     return np.concatenate(allstarts), np.concatenate(allstops)
 
 
-def _l2norm(
-    adata: AnnData, rep: Optional[Union[Iterable[str], str]] = None, n_pcs: Optional[int] = 0
-):
-    X = _choose_representation(adata=adata, use_rep=rep, n_pcs=n_pcs)
-    sparse_X = issparse(X)
-    if sparse_X:
-        X_norm = linalg.norm(X, ord=2, axis=1)
-        norm = X / np.expand_dims(X_norm, axis=1)
-        if not issparse(norm):
-            norm = csr_matrix(norm)
-        norm.data[~np.isfinite(norm.data)] = 0
+def _l2norm(adata: AnnData, rep: Optional[Union[Iterable[str], str]]=None,
+    n_pcs: Optional[int]=0):
+    """TODO: Implement this function"""
+    # Choose the representation to normalize
+    X = _choose_representation(adata, use_rep=rep, n_pcs=n_pcs)
+    
+    # Calculate L2 norm for each observation (row)
+    if issparse(X):
+        # For sparse matrices, use scipy.sparse.linalg.norm
+        norms = linalg.norm(X, ord=2, axis=1)
+        # Convert to array if it's a matrix
+        if hasattr(norms, 'A1'):
+            norms = norms.A1
+        # Avoid division by zero
+        norms = np.maximum(norms, np.finfo(X.dtype).eps)
+        # Normalize in-place
+        X.data /= np.repeat(norms, np.diff(X.indptr))
     else:
-        norm = X / np.linalg.norm(X, ord=2, axis=1, keepdims=True)
-        norm[~np.isfinite(norm)] = 0
-    X.astype(norm.dtype, copy=False)
-    if sparse_X and (isspmatrix_csc(X) or isspmatrix_csr(X) or isspmatrix_coo(X)):
-        X.data[:] = norm.data[:]
+        # For dense matrices, use numpy.linalg.norm
+        norms = np.linalg.norm(X, ord=2, axis=1, keepdims=True)
+        # Avoid division by zero
+        norms = np.maximum(norms, np.finfo(X.dtype).eps)
+        # Normalize in-place
+        X /= norms
+    
+    # Update the original data based on the representation used
+    if rep is None or rep == 'X':
+        adata.X = X
     else:
-        X[:] = norm
+        adata.obsm[rep] = X
 
 
 def l2norm(

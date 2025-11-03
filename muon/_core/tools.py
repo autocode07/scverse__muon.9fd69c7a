@@ -807,30 +807,8 @@ def snf(
         sigma: float (default: 0.5)
                 Variance for the local model when calculating affinity matrices
         """
-        dist = (dist + dist.T) / 2
-        if issparse(dist):
-            dist.setdiag(0)
-            dist.eliminate_zeros()
-        else:
-            np.fill_diagonal(dist, 0)
-
-        # FIXME: adopt for sparse matrices
-        if issparse(dist):
-            logging.warning(
-                f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Using dense distance matrix when computing affinity matrix..."
-            )
-            dist = dist.todense()
-        sorted_columns = np.apply_along_axis(np.sort, 1, dist)
-
-        def finite_mean(x, *args, **kwargs):
-            return np.mean(x[~np.isinf(x)], *args, **kwargs)
-
-        means = np.apply_along_axis(finite_mean, 1, sorted_columns[:, 1 : k + 1]) + eps
-        sig = np.add.outer(means, means) / 3 + dist / 3 + eps
-        densities = stats.norm(0, sigma * sig).pdf(dist)
-
-        w = (densities + densities.T) / 2
-        return w
+        """TODO: Implement this function"""
+        pass
 
     wall = []
     for mod in mdata.mod:
